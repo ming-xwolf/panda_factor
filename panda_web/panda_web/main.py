@@ -27,10 +27,14 @@ app.mount("/factor", StaticFiles(directory=DIST_DIR, html=True), name="static")
 async def redirect_to_factor():
     return RedirectResponse(url="/factor")
 
-if __name__ == "__main__":
+def main():
+    """Main function to run the web service"""
     uvicorn.run(
-        "main:app",
+        "panda_web.main:app",
         host="0.0.0.0",
         port=8080,
         reload=True  # Enable auto-reload during development
-    ) 
+    )
+
+if __name__ == "__main__":
+    main() 

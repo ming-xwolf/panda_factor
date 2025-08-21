@@ -1,0 +1,175 @@
+# PandaFactor 量化因子库项目规则
+
+## 项目概述
+PandaFactor是一个完整的量化因子库系统，提供高性能的量化算子、因子构建、数据清洗和性能分析功能。项目采用模块化架构，支持Python类和公式两种因子定义方式。
+
+## 核心架构模块
+
+### 1. panda_factor - 因子计算核心
+- **Factor基类**: 所有自定义因子必须继承的抽象基类
+- **FactorUtils**: 提供常用量化计算函数(RANK, RETURNS, STDDEV, CORRELATION等)
+- **FactorLoader**: 动态加载和验证用户自定义因子，包含AST安全检查
+- **factor.py**: 因子分析类，提供回测、IC计算、分组分析等功能
+
+### 2. panda_data - 数据管理
+- **FactorReader**: 从MongoDB读取因子和基础数据
+- **MarketDataReader**: 处理股票价格、成交量等市场数据
+- 支持多级索引结构：['symbol', 'date']
+
+### 3. panda_data_hub - 数据清洗中心
+- 多数据源支持：Tushare、RiceQuant、迅投等
+- 自动化数据清洗和更新
+- 定时任务调度(每晚8点自动更新)
+
+### 4. panda_factor_server - API服务
+- RESTful接口，用户因子管理
+- 因子性能分析和回测结果
+- 支持异步任务处理
+
+### 5. panda_common - 公共模块
+- 数据库连接管理(MongoDB)
+- 配置管理(config.yaml)
+- 日志系统
+
+## 因子定义方式
+
+### Python类方式(推荐)
+```python
+class CustomFactor(Factor):
+    def calculate(self, factors):
+        # factors包含基础数据: close, open, high, low, volume等
+        close = factors['close']
+        volume = factors['volume']
+        
+        # 使用内置函数计算
+        returns = (close / self.DELAY(close, 20)) - 1
+        volatility = self.STDDEV(returns, 20)
+        momentum = self.RANK(returns)
+        
+        return momentum * volatility
+```
+
+### 公式方式
+```python
+# 支持类似Excel公式的语法
+"RANK((CLOSE / DELAY(CLOSE, 20)) - 1) * STDDEV((CLOSE / DELAY(CLOSE, 1)) - 1, 20)"
+```
+
+## 内置量化函数库
+
+### 基础函数
+- `RANK()`: 横截面排名，归一化到[-0.5, 0.5]
+- `RETURNS()`: 收益率计算
+- `STDDEV()`: 滚动标准差
+- `CORRELATION()`: 滚动相关系数
+- `IF()`: 条件选择
+- `DELAY()`: 滞后值计算
+
+### 时间序列函数
+- `SUM()`, `MEAN()`, `MAX()`, `MIN()`: 滚动窗口计算
+- `FUTURE_RETURNS()`: 未来收益率
+
+### 技术指标
+- `RSI()`, `MACD()`, `BOLLINGER()`: 常用技术指标
+
+## 数据处理流程
+
+1. **数据输入**: OHLCV、财务数据、宏观经济数据
+2. **因子计算**: 继承Factor类或使用公式语法
+3. **数据存储**: MongoDB存储，支持因子持久化
+4. **性能分析**: 自动计算IC值、收益率、夏普比率等
+
+## 技术特点
+
+### 高性能设计
+- 向量化计算，避免循环
+- 分组计算优化，支持大规模数据
+- 因子持久化，避免重复计算
+
+### 安全性
+- AST语法树检查，防止恶意代码
+- 白名单机制，限制可导入模块
+- 输入验证和错误处理
+
+### 扩展性
+- 插件化架构，支持自定义因子
+- 多数据源支持
+- 模块化设计
+
+## 配置要点
+
+### 数据库配置(config.yaml)
+```yaml
+MONGO_URI: "127.0.0.1:27017"
+MONGO_DB: "panda"
+MONGO_TYPE: "replica_set"
+```
+
+### 数据源配置
+- Tushare: 需要TS_TOKEN
+- RiceQuant: 需要账号密码
+- 迅投: 需要XT_TOKEN
+
+## 开发指南
+
+### 创建新因子
+1. 继承Factor基类
+2. 实现calculate方法
+3. 使用内置函数进行计算
+4. 返回pd.Series格式，索引为['symbol', 'date']
+
+### 数据访问
+```python
+import panda_data
+panda_data.init()
+factor = panda_data.get_factor_by_name(
+    factor_name="VH03cc651", 
+    start_date='20240320',
+    end_date='20250325'
+)
+```
+
+### 启动服务
+- 数据清洗: `python -m panda_data_hub`
+- API服务: `python -m panda_factor_server`
+- Web界面: `python -m panda_web`
+
+## 注意事项
+
+1. **索引结构**: 所有数据必须包含['symbol', 'date']多级索引
+2. **数据类型**: 因子返回值必须是pd.Series格式
+3. **函数使用**: 优先使用内置函数，避免自定义复杂逻辑
+4. **错误处理**: 因子计算异常会被记录到日志中
+5. **性能优化**: 大量数据计算时考虑使用因子持久化
+
+## 常见问题
+
+### 因子计算错误
+- 检查数据索引格式
+- 验证内置函数参数
+- 查看错误日志定位问题
+
+### 数据更新问题
+- 确认数据源配置正确
+- 检查定时任务是否正常运行
+- 验证数据库连接状态
+
+### 性能问题
+- 使用因子持久化避免重复计算
+- 优化因子计算逻辑，减少循环
+- 合理设置计算窗口大小
+
+## 项目结构记忆要点
+
+```
+panda_factor/
+├── panda_common/       # 公共模块(配置、数据库、日志)
+├── panda_data/         # 数据读取和管理
+├── panda_data_hub/     # 数据清洗和更新
+├── panda_factor/       # 因子计算核心
+├── panda_factor_server/ # API服务
+├── panda_web/          # Web界面
+└── panda_llm/          # 大模型集成
+```
+
+这个项目是一个完整的量化因子开发平台，核心是通过继承Factor基类或使用公式语法来定义因子，系统自动处理数据清洗、计算和性能分析。
