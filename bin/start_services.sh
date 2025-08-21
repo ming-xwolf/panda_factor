@@ -8,7 +8,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 # Configuration
-CONDA_ENV_NAME="panda_factor"
+CONDA_ENV_NAME="panda"
 LOG_DIR="${PROJECT_ROOT}/logs"
 PID_DIR="${PROJECT_ROOT}/run"
 

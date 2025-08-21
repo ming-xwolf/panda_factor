@@ -8,7 +8,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="${SCRIPT_DIR}"
 
 # Configuration
-CONDA_ENV_NAME="panda_factor"
+CONDA_ENV_NAME="panda"
 LOG_DIR="${PROJECT_ROOT}/logs"
 PID_DIR="${PROJECT_ROOT}/run"
 
@@ -89,7 +89,7 @@ create_conda_env() {
         
         # 创建conda环境
         echo "[INFO] 正在创建conda环境: $CONDA_ENV_NAME"
-        "${CONDA_PATH}" create -n "$CONDA_ENV_NAME" python=3.8 -y
+        "${CONDA_PATH}" create -n "$CONDA_ENV_NAME" python=3.12 -y
         
         if [ $? -eq 0 ]; then
             echo "[SUCCESS] conda环境创建成功"
